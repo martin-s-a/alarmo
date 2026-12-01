@@ -1,3 +1,4 @@
+# Added by Minordomo, 2026: tests for codes held back after wrong attempts
 """Test the codes given to arm and disarm: held back after misses, per account."""
 
 from typing import Any

@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: tests for allow_open sensors open at arming
 """test_basic_features.py.
 
 General feature tests for Alarmo (arming, disarming, state transitions, event firing).

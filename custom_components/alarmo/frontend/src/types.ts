@@ -1,3 +1,4 @@
+// Modified by Minordomo, 2026: a user's linked Home Assistant account and whether it manages users
 import { HassEntity, HassEntityAttributeBase, MessageBase, Connection, HassEntities, HassServices } from 'home-assistant-js-websocket';
 import { ESensorTypes } from './const';
 

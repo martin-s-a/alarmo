@@ -1,3 +1,4 @@
+# Added by Minordomo, 2026: tests for users managed from a linked Home Assistant account
 """Test users managing codes from a Home Assistant user linked to them."""
 
 from typing import Any

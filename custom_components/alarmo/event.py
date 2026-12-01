@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: too_many_attempts and wrong_codes events
 """fire events in HA for use with automations."""
 
 import logging

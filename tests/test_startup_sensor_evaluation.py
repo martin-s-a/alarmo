@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: tests for allow_open and force after a restart
 """Test sensor evaluation on Home Assistant startup/restart."""
 
 from typing import Any

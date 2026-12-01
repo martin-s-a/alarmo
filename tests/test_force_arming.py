@@ -1,3 +1,4 @@
+# Added by Minordomo, 2026: tests for force arming
 """Test arming with force (bypass_open_sensors).
 
 Force bypasses only what is not ready when arming is requested. Whatever is

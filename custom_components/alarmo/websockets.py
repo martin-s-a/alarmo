@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: configuration is admin-only; linked users manage users and codes
 """WebSocket handler and registration for Alarmo configuration management."""
 
 import voluptuous as vol

@@ -10,6 +10,8 @@ export default {
     dir: 'dist',
     format: 'esm',
     sourcemap: false,
+    // terser keeps /*! */ comments, so the notice reaches dist/alarm-panel.js
+    banner: '/*! Modified by Minordomo, 2026: users linked to Home Assistant accounts manage users and codes. Based on Alarmo (nielsfaber/alarmo), Apache-2.0. */',
   },
   plugins: [
     resolve({ browser: true }),

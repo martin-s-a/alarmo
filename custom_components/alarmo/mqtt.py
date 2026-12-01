@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: MQTT commands run with no Home Assistant user as context
 """Class to handle MQTT integration."""
 
 import json

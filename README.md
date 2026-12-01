@@ -1,6 +1,20 @@
 # Alarmo
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/integration)
 
+## Changes in this fork
+
+This is Minordomo's fork of [Alarmo](https://github.com/nielsfaber/alarmo), based on v1.10.19 and released as `1.10.19-minordomo.N`. Alarmo is licensed under the Apache License 2.0 ([LICENSE](LICENSE)), and so are these changes. Minordomo changed:
+
+- **Configuration is admin-only.** Areas, sensors, users and automations are edited only by Home Assistant administrators.
+- **Users linked to a Home Assistant account.** An Alarmo user can be linked to a Home Assistant user, and a linked user can be allowed to manage users and codes.
+- **Wrong codes are held back per user**, at the keypad too, and fire `alarmo_wrong_codes` and `too_many_attempts` events.
+- **`allow_open` applies only while arming.** A sensor open while the alarm is armed triggers it, also after a restart.
+- **Force arming bypasses only what was not ready when it was requested**, and `allow_open` wins over the bypass.
+- **MQTT commands run with no Home Assistant user as their context.**
+
+Files changed, each with a notice at its top where the format takes one:
+`__init__.py`, `alarm_control_panel.py`, `code_guard.py` (added), `const.py`, `event.py`, `mqtt.py`, `sensors.py`, `store.py`, `websockets.py`, `manifest.json` (version), `frontend/src/types.ts`, `frontend/src/views/codes/user-editor-card.ts`, `frontend/rollup.config.js`, `frontend/dist/alarm-panel.js` (built), `frontend/localize/languages/en.json` and `es.json` (texts for the above), and under `tests/`: `README.md`, `test_basic_features.py`, `test_startup_sensor_evaluation.py`, `test_force_arming.py`, `test_keypad_codes.py` and `test_user_management.py` (the last three added).
+
 This is an alarm system integration for Home Assistant. It provides a user interface for setting up your own alarm system completely from the browser.
 
 - [Alarmo](#alarmo)

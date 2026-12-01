@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: wrong codes held back per user; allow_open and force apply only to the arming requested
 """Initialization of Alarmo alarm_control_panel platform."""
 
 import logging

@@ -1,3 +1,4 @@
+// Modified by Minordomo, 2026: link a user to a Home Assistant account and let it manage users
 import { LitElement, html, CSSResultGroup, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { mdiClose } from '@mdi/js';

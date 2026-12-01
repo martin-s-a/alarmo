@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: codes hashed off the event loop; a user's linked Home Assistant account is checked
 """The Alarmo Integration."""
 
 import re

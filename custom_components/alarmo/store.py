@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: users linked to a Home Assistant user, and who may manage users
 """Storage handler for Alarmo integration."""
 
 import time

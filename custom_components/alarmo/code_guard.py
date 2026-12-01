@@ -1,3 +1,4 @@
+# Added by Minordomo, 2026: slows down guessing codes, per Home Assistant user
 """Slow down guessing alarm codes, per Home Assistant user."""
 
 import time

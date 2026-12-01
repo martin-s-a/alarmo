@@ -1,5 +1,7 @@
 # Alarmo Testing Guide
 
+> Modified by Minordomo, 2026: tables for the tests the fork adds.
+
 ## To Run the Tests
 
 > Ensure you've set up the development environment: See [Development](../DEVELOPMENT.md) documentation

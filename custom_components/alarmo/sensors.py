@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: allow_open applies only while arming; force bypasses only what was not ready at the request
 """Sensor handling for Alarmo integration."""
 
 import logging

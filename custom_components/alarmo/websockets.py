@@ -522,6 +522,8 @@ def websocket_get_ready_to_arm_modes(hass, connection, msg):
 
 
 NEW_CODE = vol.All(cv.string, vol.Length(min=4))
+# Never a new code from a session: the house's default, and the first anyone tries.
+REFUSED_CODES = frozenset({"0000", "1234"})
 CODE_ERRORS = {
     "User with same code already exists": "code_in_use",
     "User with same name already exists": "name_in_use",
@@ -537,6 +539,16 @@ def _held_back(connection, msg, guard):
         return False
     connection.send_error(
         msg["id"], "too_many_attempts", "Too many wrong codes, try later"
+    )
+    return True
+
+
+def _refused(connection, msg, code):
+    """Answer that the new code is not allowed, when it is one anyone would try."""
+    if code not in REFUSED_CODES:
+        return False
+    connection.send_error(
+        msg["id"], "code_not_allowed", "This code is not allowed for the alarm"
     )
     return True
 
@@ -645,6 +657,8 @@ async def websocket_change_own_code(hass, connection, msg):
         ):
             guard.failed()
             connection.send_error(msg["id"], "wrong_code", "Wrong code provided")
+            return
+        if _refused(connection, msg, msg[ATTR_CODE]):
             return
         if _spent_new_codes(connection, msg, guard):
             return
@@ -790,7 +804,10 @@ async def websocket_manage_people(hass, connection, msg):
             guard.failed()
             connection.send_error(msg["id"], "wrong_code", "Wrong code provided")
             return
-        if "new_code" in msg and _spent_new_codes(connection, msg, guard):
+        if "new_code" in msg and (
+            _refused(connection, msg, msg["new_code"])
+            or _spent_new_codes(connection, msg, guard)
+        ):
             return
         err = await PEOPLE_ACTIONS[msg["action"]](coordinator, msg)
         if err and err[0] in CODE_ACTION_ERRORS:

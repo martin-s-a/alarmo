@@ -7,6 +7,7 @@ This is Minordomo's fork of [Alarmo](https://github.com/nielsfaber/alarmo), base
 
 - **Configuration is admin-only.** Areas, sensors, users and automations are edited only by Home Assistant administrators.
 - **Users linked to a Home Assistant account.** An Alarmo user can be linked to a Home Assistant user, and a linked user can be allowed to manage users and codes.
+- **No easy new code from a session.** `change_own_code` and `manage_people` refuse `0000` and `1234` as a new code (`code_not_allowed`); the panel, admin-only, still takes any.
 - **Wrong codes are held back per user**, at the keypad too, and fire `alarmo_wrong_codes` and `too_many_attempts` events.
 - **`allow_open` applies only while arming.** A sensor open while the alarm is armed triggers it, also after a restart.
 - **Force arming bypasses only what was not ready when it was requested**, and `allow_open` wins over the bypass.

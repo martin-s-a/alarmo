@@ -390,6 +390,72 @@ async def test_codes_in_use_count_as_wrong(
 
 
 @pytest.mark.asyncio
+async def test_no_easy_code_from_a_session(
+    hass: Any, enable_custom_integrations: Any, hass_ws_client: Any
+) -> None:
+    """Neither a manager's own new code nor one they give is 0000 or 1234.
+
+    Refused once the manager's code is right, and before it is found taken:
+    the install gives the first user 0000.
+    """
+    ana = await hass.auth.async_create_user("Ana")
+    coordinator = await setup_with_users(
+        hass,
+        [
+            user("ana", "2580", ana, manages=True),
+            user("bob", "0000"),
+            user("carl", "5678"),
+        ],
+    )
+    call = Caller(await connect(hass, hass_ws_client, ana))
+
+    for easy in ("0000", "1234"):
+        answer = await call("alarmo/change_own_code", old_code="2580", code=easy)
+        assert answer["error"]["code"] == "code_not_allowed"
+        answer = await call(
+            "alarmo/manage_people",
+            code="2580",
+            action="set_code",
+            user_id="carl",
+            new_code=easy,
+        )
+        assert answer["error"]["code"] == "code_not_allowed"
+        answer = await call(
+            "alarmo/manage_people", code="2580", action="add", name="Eve", new_code=easy
+        )
+        assert answer["error"]["code"] == "code_not_allowed"
+    answer = await call("alarmo/change_own_code", old_code="9999", code="1234")
+    assert answer["error"]["code"] == "wrong_code"
+    answer = await call(
+        "alarmo/manage_people",
+        code="9999",
+        action="set_code",
+        user_id="carl",
+        new_code="1234",
+    )
+    assert answer["error"]["code"] == "wrong_code"
+    assert await owner(coordinator, "2580") == "ana"
+    assert await owner(coordinator, "0000") == "bob"
+    assert await owner(coordinator, "5678") == "carl"
+    assert await owner(coordinator, "1234") is None
+    assert len(coordinator.store.async_get_users()) == 3
+
+
+@pytest.mark.asyncio
+async def test_the_panel_still_takes_the_house_default(
+    hass: Any, enable_custom_integrations: Any
+) -> None:
+    """The admin's panel, which installs a house's first user, takes 0000."""
+    coordinator = await setup_with_users(hass, [])
+
+    err = await coordinator.async_update_user_config(
+        None, {"name": "Ana", "code": "0000", "can_arm": True, "can_disarm": True}
+    )
+    assert not err
+    assert await owner(coordinator, "0000")
+
+
+@pytest.mark.asyncio
 async def test_links(
     hass: Any, enable_custom_integrations: Any, hass_ws_client: Any
 ) -> None:

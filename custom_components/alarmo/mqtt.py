@@ -1,4 +1,4 @@
-# Modified by Minordomo, 2026: MQTT commands run with no Home Assistant user as context
+# Modified by Minordomo, 2026: MQTT commands with no Home Assistant user; async_unload
 """Class to handle MQTT integration."""
 
 import json
@@ -175,6 +175,11 @@ class MqttHandler:
 
     def __del__(self):
         """Prepare for removal."""
+        self.async_unload()
+
+    @callback
+    def async_unload(self):
+        """Disconnect all listeners (idempotent)."""
         while len(self._subscribed_topics):
             self._subscribed_topics.pop()()
         while len(self._subscriptions):

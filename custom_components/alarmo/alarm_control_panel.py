@@ -1,4 +1,4 @@
-# Modified by Minordomo, 2026: wrong codes held back per user; allow_open and force apply only to the arming requested; an arming cut by a restart keeps its prior mode and force
+# Modified by Minordomo, 2026: wrong codes held back per user; allow_open and force apply only to the arming requested; an arming cut by a restart keeps its prior mode and force; the master disconnects when removed
 """Initialization of Alarmo alarm_control_panel platform."""
 
 import logging
@@ -117,7 +117,7 @@ async def async_setup_entry(hass, config_entry, async_add_devices):
     unsub_master = async_dispatcher_connect(
         hass, "alarmo_register_master", async_add_alarm_master
     )
-    # Track unsubs per config entry for proper cleanup on unload
+    # Track unsubs per config entry, released by async_unload_entry in __init__
     hass.data.setdefault(const.DOMAIN, {}).setdefault(PLATFORM_UNSUBS, {})[
         config_entry.entry_id
     ] = [unsub_area, unsub_master]
@@ -140,21 +140,6 @@ async def async_setup_entry(hass, config_entry, async_add_devices):
         const.SERVICE_SKIP_DELAY_SCHEMA,
         "async_service_skip_delay_handler",
     )
-
-
-async def async_unload_entry(hass, config_entry):
-    """Unload the Alarmo alarm_control_panel platform for a config entry."""
-    unsubs = (
-        hass.data.get(const.DOMAIN, {})
-        .get(PLATFORM_UNSUBS, {})
-        .pop(config_entry.entry_id, [])
-    )
-    for unsub in unsubs:
-        try:
-            unsub()
-        except Exception:  # defensive: ensure unload proceeds
-            _LOGGER.debug("Error while unsubscribing platform listener", exc_info=True)
-    return True
 
 
 class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
@@ -765,6 +750,12 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
 
     async def async_will_remove_from_hass(self):
         """Disconnect entity object when removed."""
+        # Area entities keep an exit/entry/trigger timer. The callback holds a
+        # reference to the entity, so leaving it registered leaks the entity
+        # and lets the timer fire during/after a reload.
+        clear_timer = getattr(self, "async_clear_timer", None)
+        if clear_timer is not None:
+            clear_timer()
         await super().async_will_remove_from_hass()
         _LOGGER.debug(
             "%s is removed from hass",
@@ -1348,8 +1339,10 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
                 return
             self.async_update_state()
 
-        async_dispatcher_connect(
-            self.hass, "alarmo_state_updated", async_alarm_state_changed
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, "alarmo_state_updated", async_alarm_state_changed
+            )
         )
 
         @callback
@@ -1390,7 +1383,9 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
             if event == const.EVENT_READY_TO_ARM_MODES_CHANGED:
                 self.update_ready_to_arm_modes()
 
-        async_dispatcher_connect(self.hass, "alarmo_event", async_handle_event)
+        self.async_on_remove(
+            async_dispatcher_connect(self.hass, "alarmo_event", async_handle_event)
+        )
 
         state = await self.async_get_last_state()
         if state and state.state:

@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: async_unload, called by the coordinator on unload
 """Automations."""
 
 import re
@@ -176,6 +177,11 @@ class AutomationHandler:
 
     def __del__(self):
         """Prepare for removal."""
+        self.async_unload()
+
+    @callback
+    def async_unload(self):
+        """Disconnect all listeners (idempotent)."""
         while len(self._subscriptions):
             self._subscriptions.pop()()
 

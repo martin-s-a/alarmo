@@ -1,4 +1,4 @@
-# Modified by Minordomo, 2026: codes hashed off the event loop; a user's linked Home Assistant account is checked
+# Modified by Minordomo, 2026: codes hashed off the event loop; a user's linked Home Assistant account is checked; unload disconnects the handlers and the platform's listeners
 """The Alarmo Integration."""
 
 import re
@@ -47,6 +47,7 @@ from .sensors import (
 )
 from .websockets import async_register_websockets
 from .automations import AutomationHandler
+from .alarm_control_panel import PLATFORM_UNSUBS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -108,6 +109,12 @@ async def async_unload_entry(hass, entry):
     )
     if not unload_ok:
         return False
+
+    platform_unsubs = hass.data[const.DOMAIN].get(PLATFORM_UNSUBS, {})
+    # Home Assistant unloads the platform through the alarm_control_panel
+    #   component, never through the platform module's async_unload_entry
+    for unsub in platform_unsubs.pop(entry.entry_id, []):
+        unsub()
 
     async_unregister_panel(hass)
     coordinator = hass.data[const.DOMAIN]["coordinator"]
@@ -575,10 +582,14 @@ class AlarmoCoordinator(DataUpdateCoordinator):
         if self.hass.data[const.DOMAIN]["master"]:
             await self.async_remove_entity("master")
 
-        del self.hass.data[const.DOMAIN]["sensor_handler"]
-        del self.hass.data[const.DOMAIN]["automation_handler"]
-        del self.hass.data[const.DOMAIN]["mqtt_handler"]
-        del self.hass.data[const.DOMAIN]["event_handler"]
+        for key in (
+            "sensor_handler",
+            "automation_handler",
+            "mqtt_handler",
+            "event_handler",
+        ):
+            self.hass.data[const.DOMAIN].pop(key).async_unload()
+            # the dispatcher holds a handler's callbacks: its __del__ never runs
 
         # remove subscriptions for coordinator
         while len(self._subscriptions):

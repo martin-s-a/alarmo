@@ -211,6 +211,15 @@ OR to run a single test in a file:
 | `test_a_motion_sensor_rejoining_after_the_start_triggers` | A motion sensor known at the start that drops out and comes back detecting triggers |
 | `test_a_motion_sensor_first_known_after_the_start_window_triggers` | A motion sensor unknown until the start window ends triggers when it detects |
 
+### **Unload and Reload** (`test_reload.py`)
+
+| Test Function | Feature Tested |
+|---------------|----------------|
+| `test_a_refused_arming_fires_one_event_after_reloads` | A refused arming fires `alarmo_failed_to_arm` once, after no, one or two reloads |
+| `test_an_unload_leaves_no_alarmo_listener` | After a reload and an unload, with a master and two areas, no Alarmo dispatcher signal has a listener left |
+| `test_after_an_unload_a_sensor_change_raises_nothing` | A sensor change after an unload reaches no old sensor handler |
+| `test_after_an_unload_a_pending_delay_on_timer_raises_nothing` | A `delay_on` timer started before an unload is cancelled with it |
+
 ### **Not Covered:**
 
 | Feature/Test | Notes |

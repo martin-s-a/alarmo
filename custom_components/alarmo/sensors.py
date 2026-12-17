@@ -1,4 +1,4 @@
-# Modified by Minordomo, 2026: allow_open applies only while arming, and to a motion sensor detecting as Alarmo starts; force bypasses only what was not ready at the request
+# Modified by Minordomo, 2026: allow_open applies only while arming, and to a motion sensor detecting as Alarmo starts; force bypasses only what was not ready at the request; async_unload, which also cancels the sensor timers
 """Sensor handling for Alarmo integration."""
 
 import logging
@@ -255,6 +255,13 @@ class SensorHandler:
 
     def __del__(self):
         """Prepare for removal."""
+        self.async_unload()
+
+    @callback
+    def async_unload(self):
+        """Disconnect all listeners and cancel the sensor timers (idempotent)."""
+        self._stop_entity_timer(self._arm_timers)
+        self._stop_entity_timer(self._delay_on_timers)
         if self._state_listener:
             self._state_listener()
             self._state_listener = None

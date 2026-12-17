@@ -97,7 +97,6 @@ async def _night_to_away(hass: Any, entry: Any) -> None:
 
 
 async def _reload(hass: Any, entry: Any) -> None:
-    # each reload adds a listener that fires alarmo_failed_to_arm once more, upstream
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert_alarm_state(hass, ALARM_ENTITY, "arming")
@@ -158,7 +157,7 @@ async def test_force_cut_by_a_reload_covers_no_door_opened_while_leaving(
         await _reload(hass, entry)
         await advance_time(hass, EXIT_TIME + 1)
         assert_alarm_state(hass, ALARM_ENTITY, "disarmed")
-        assert {tuple(event.data["sensors"]) for event in failed} == {(INNER_DOOR,)}
+        assert [event.data["sensors"] for event in failed] == [[INNER_DOOR]]
         await cleanup_timers(hass)
 
 
@@ -176,7 +175,7 @@ async def test_a_change_of_mode_cut_by_a_reload_and_refused_goes_back_to_night(
         await _reload(hass, entry)
         await advance_time(hass, EXIT_TIME + 1)
         assert_alarm_state(hass, ALARM_ENTITY, "armed_night")
-        assert {tuple(event.data["sensors"]) for event in failed} == {(INNER_DOOR,)}
+        assert [event.data["sensors"] for event in failed] == [[INNER_DOOR]]
         await cleanup_timers(hass)
 
 

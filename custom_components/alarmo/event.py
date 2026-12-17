@@ -1,4 +1,4 @@
-# Modified by Minordomo, 2026: too_many_attempts and wrong_codes events
+# Modified by Minordomo, 2026: too_many_attempts and wrong_codes events; async_unload
 """fire events in HA for use with automations."""
 
 import logging
@@ -23,7 +23,14 @@ class EventHandler:
 
     def __del__(self):
         """Class destructor."""
-        self._subscription()
+        self.async_unload()
+
+    @callback
+    def async_unload(self):
+        """Disconnect the dispatcher listener (idempotent)."""
+        if self._subscription:
+            self._subscription()
+            self._subscription = None
 
     @callback
     def async_handle_event(self, event: str, area_id: str, args: dict = {}):

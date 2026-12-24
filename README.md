@@ -13,6 +13,7 @@ This is Minordomo's fork of [Alarmo](https://github.com/nielsfaber/alarmo), base
 - **Force arming bypasses only what was not ready when it was requested**, and `allow_open` wins over the bypass.
 - **An arming cut by a restart or a reload keeps its first state and its force.** A change of mode refused at the end of its resumed exit delay goes back to its first mode, not to disarmed, and force covers what it covered at the request, never more.
 - **MQTT commands run with no Home Assistant user as their context.**
+- **No notification actions.** Alarmo does nothing with the buttons of a notification: a house arms and disarms at its panels and through the services.
 - **An unload disconnects all of Alarmo.** The sensor, automation, MQTT and event handlers, the master and the platform's listeners are disconnected, and the sensor timers cancelled, when Alarmo unloads. Before, each reload left the previous ones running: one more `alarmo_failed_to_arm` and one more run of each action per reload, and an old sensor handler looking up areas that were gone. Upstream's cancelling of an area's timer on removal (nielsfaber/alarmo#1496) is taken too.
 
 Files changed, each with a notice at its top where the format takes one:
@@ -63,7 +64,6 @@ This is an alarm system integration for Home Assistant. It provides a user inter
     - [Automations](#automations)
       - [Push notifications](#push-notifications)
         - [Wildcards](#wildcards)
-        - [Actionable notifications](#actionable-notifications)
       - [Actions](#actions)
         - [Switching a device](#switching-a-device)
         - [Advanced actions](#advanced-actions)
@@ -636,46 +636,6 @@ By adding the wildcard in a message (including the brackets) it will be automati
 | `{{arm_mode}}`         | Current arming mode.                                           | *Armed Away*       | Leave<br> Armed                       |
 | `{{changed_by}}`       | User who's code has been entered.                              | *Niels*            | Armed<br> Disarmed                    |
 | `{{delay}}`            | Delay in seconds until armed or the alarm is triggered         | *30*               | Arming<br> Pending                    |
-
-##### Actionable notifications
-This function adds buttons to a push message, that can be clicked to interact with Alarmo.
-
-Alarmo has built-in support for actionable push notification with the 'failed to arm' condition. 
-
-Example:
-
-<img src="https://raw.githubusercontent.com/nielsfaber/alarmo/main/screenshots/actionable_push_message.png" width="400">
-
-**Available actions**
-
-The following actions are defined in Alarmo and can be used in actionable notifications:
-
-| action                                                                                                                  | Description                                                                                                                      | Suitable events                                    |
-| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `ALARMO_RETRY_ARM`                                                                                                      | Repeats the command that failed before.<br>Will only succeed in case the issue blocking the arming before has been restored.     | Failed to arm                                      |
-| `ALARMO_FORCE_ARM`                                                                                                      | Repeats the command that failed before.<br>The sensor/sensors that failed, shall be ignored (bypassed) while the alarm is armed. | Failed to arm                                      |
-| `ALARMO_DISARM`                                                                                                         | Disarm the alarm.                                                                                                                | Armed, Leave, Entry, Triggered                     |
-| `ALARMO_ARM_AWAY`<br> `ALARMO_ARM_HOME`<br> `ALARMO_ARM_NIGHT`<br> `ALARMO_ARM_VACATION`<br> `ALARMO_ARM_CUSTOM_BYPASS` | Arm the alarm in the corresponding mode.                                                                                         | None (intended for automations outside of alarmo). |
-**Set up notification with actions**
-
-In the Alarmo notifications editor, create a notification and select an event.
-Choose your iOS/Android device as target, set a message and title as you want.
-
-Switch to YAML mode. Look for the part that has `data`, and extend it as follows:
-```yaml
-data:
-  ... # your message and title should be here already
-  data:
-    actions:
-      - action: ALARMO_RETRY_ARM
-        title: Retry Arm # feel free to change this text
-      - action: ALARMO_FORCE_ARM
-        title: Force Arm # feel free to change this text
-```
-
-For more info about actionable notifications in HA, see [here](https://companion.home-assistant.io/docs/notifications/actionable-notifications/).
-
-**Note**: In case you have multiple areas set up, the actionable notifications only work for the [alarm master](#alarm-master) (since no area info can be sent along with the action data).
 
 #### Actions
 

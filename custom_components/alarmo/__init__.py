@@ -1,7 +1,6 @@
 # Modified by Minordomo, 2026: codes hashed off the event loop; a user's linked Home Assistant account is checked; unload disconnects the handlers and the platform's listeners
 """The Alarmo Integration."""
 
-import re
 import base64
 import logging
 import concurrent.futures
@@ -151,7 +150,6 @@ class AlarmoCoordinator(DataUpdateCoordinator):
                 hass, "alarmo_platform_loaded", self.setup_alarm_entities
             )
         )
-        self.register_events()
 
         super().__init__(hass, _LOGGER, config_entry=entry, name=const.DOMAIN)
 
@@ -435,73 +433,6 @@ class AlarmoCoordinator(DataUpdateCoordinator):
             self.store.async_update_automation(automation_id, data)
 
         async_dispatcher_send(self.hass, "alarmo_automations_updated")
-
-    def register_events(self):
-        """Register event handlers."""
-
-        # handle push notifications with action buttons
-        @callback
-        async def async_handle_push_event(event):
-            if not event.data:
-                return
-            action = (
-                event.data.get("actionName")
-                if "actionName" in event.data
-                else event.data.get("action")
-            )
-
-            if action not in const.EVENT_ACTIONS:
-                return
-
-            if self.hass.data[const.DOMAIN]["master"]:
-                alarm_entity = self.hass.data[const.DOMAIN]["master"]
-            elif len(self.hass.data[const.DOMAIN]["areas"]) == 1:
-                alarm_entity = next(
-                    iter(self.hass.data[const.DOMAIN]["areas"].values())
-                )
-            else:
-                _LOGGER.info(
-                    "Cannot process the push action, since there are multiple areas."
-                )
-                return
-
-            if action == const.EVENT_ACTION_DISARM:
-                _LOGGER.info("Received request for disarming")
-                await alarm_entity.async_alarm_disarm(None, skip_code=True)
-                return
-
-            arm_mode = (
-                alarm_entity._revert_state
-                if alarm_entity._revert_state in const.ARM_MODES
-                else alarm_entity._arm_mode
-            )
-            res = re.search(r"^ALARMO_ARM_", action)
-            if res:
-                arm_mode = action.replace("ALARMO_", "").lower().replace("arm", "armed")
-            if not arm_mode:
-                _LOGGER.info(
-                    "Cannot process the push action, since the arm mode is not known."
-                )
-                return
-
-            if action == const.EVENT_ACTION_FORCE_ARM:
-                _LOGGER.info("Received request for force arming")
-                await alarm_entity.async_handle_arm_request(
-                    arm_mode, skip_code=True, bypass_open_sensors=True
-                )
-            elif action == const.EVENT_ACTION_RETRY_ARM:
-                _LOGGER.info("Received request for retry arming")
-                await alarm_entity.async_handle_arm_request(arm_mode, skip_code=True)
-            else:
-                _LOGGER.info(
-                    "Received request for arming with mode %s",
-                    arm_mode,
-                )
-                await alarm_entity.async_handle_arm_request(arm_mode, skip_code=True)
-
-        self._subscriptions.append(
-            self.hass.bus.async_listen(const.PUSH_EVENT, async_handle_push_event)
-        )
 
     async def async_remove_entity(self, area_id: str):
         """Remove an alarm_control_panel entity."""

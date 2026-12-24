@@ -220,6 +220,15 @@ OR to run a single test in a file:
 | `test_after_an_unload_a_sensor_change_raises_nothing` | A sensor change after an unload reaches no old sensor handler |
 | `test_after_an_unload_a_pending_delay_on_timer_raises_nothing` | A `delay_on` timer started before an unload is cancelled with it |
 
+### **Power Cut** (`test_power_cut.py`)
+
+| Test Function | Feature Tested |
+|---------------|----------------|
+| `test_a_cut_after_arming_starts_armed` | A cut with the alarm armed away starts it armed away, though Home Assistant had saved it disarmed |
+| `test_a_cut_while_leaving_resumes_the_arming` | A cut in the exit delay resumes it, with its first state and its force, and then arms |
+| `test_a_cut_after_disarming_starts_disarmed` | A cut after disarming starts disarmed, though Home Assistant had saved it armed |
+| `test_a_state_home_assistant_saved_later_wins` | A state saved by a run that kept none here is the one restored |
+
 ### **Not Covered:**
 
 | Feature/Test | Notes |

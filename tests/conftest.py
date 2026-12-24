@@ -1,3 +1,4 @@
+# Modified by Minordomo, 2026: no test writes a storage file
 """Configure test framework."""
 
 import sys
@@ -11,6 +12,12 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 # This import is required for patching even though it's not directly referenced
 import custom_components.alarmo  # noqa: F401 # pylint: disable=unused-import # type: ignore[unused-import
+
+
+@pytest.fixture(autouse=True)
+def storage_in_memory(hass_storage):
+    """Keep what a test saves out of the next one."""
+    return hass_storage
 
 
 @pytest.fixture(autouse=True)

@@ -1,4 +1,4 @@
-# Modified by Minordomo, 2026: constants for held-back codes and users linked to Home Assistant users
+# Modified by Minordomo, 2026: constants for held-back codes and users linked to Home Assistant users; no notification actions
 """Store constants."""
 
 import datetime

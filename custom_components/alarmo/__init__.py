@@ -1,4 +1,4 @@
-# Modified by Minordomo, 2026: codes hashed off the event loop; a user's linked Home Assistant account is checked; unload disconnects the handlers and the platform's listeners
+# Modified by Minordomo, 2026: codes hashed off the event loop; a user's linked Home Assistant account is checked; unload disconnects the handlers and the platform's listeners; each panel's last state kept; no notification actions
 """The Alarmo Integration."""
 
 import base64
@@ -46,6 +46,7 @@ from .sensors import (
 )
 from .websockets import async_register_websockets
 from .automations import AutomationHandler
+from .last_states import async_get_last_states
 from .alarm_control_panel import PLATFORM_UNSUBS
 
 _LOGGER = logging.getLogger(__name__)
@@ -79,7 +80,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     )
 
     hass.data.setdefault(const.DOMAIN, {})
-    hass.data[const.DOMAIN] = {"coordinator": coordinator, "areas": {}, "master": None}
+    hass.data[const.DOMAIN] = {
+        "coordinator": coordinator,
+        "areas": {},
+        "master": None,
+        "last_states": await async_get_last_states(hass),
+    }
 
     if entry.unique_id is None:
         hass.config_entries.async_update_entry(entry, unique_id=coordinator.id, data={})
@@ -437,6 +443,7 @@ class AlarmoCoordinator(DataUpdateCoordinator):
     async def async_remove_entity(self, area_id: str):
         """Remove an alarm_control_panel entity."""
         entity_registry = er.async_get(self.hass)
+        self.hass.data[const.DOMAIN]["last_states"].async_forget(area_id)
         if area_id == "master":
             entity = self.hass.data[const.DOMAIN]["master"]
             entity_registry.async_remove(entity.entity_id)
@@ -529,6 +536,7 @@ class AlarmoCoordinator(DataUpdateCoordinator):
     async def async_delete_config(self):
         """Wipe alarmo storage."""
         await self.store.async_delete()
+        await self.hass.data[const.DOMAIN]["last_states"].async_delete()
 
 
 @callback

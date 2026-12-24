@@ -1,4 +1,4 @@
-# Modified by Minordomo, 2026: wrong codes held back per user; allow_open and force apply only to the arming requested; an arming cut by a restart keeps its prior mode and force; the master disconnects when removed
+# Modified by Minordomo, 2026: wrong codes held back per user; allow_open and force apply only to the arming requested; an arming cut by a restart keeps its prior mode and force; the master disconnects when removed; the state is kept on every change and restored from there
 """Initialization of Alarmo alarm_control_panel platform."""
 
 import logging
@@ -306,6 +306,42 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
             "delay": self.delay,
             "last_triggered": self.last_triggered,
         }
+
+    @callback
+    def _async_write_ha_state(self) -> None:
+        """Keep each state written, for a power cut."""
+        super()._async_write_ha_state()
+        state = self.hass.states.get(self.entity_id)
+        # none before the last one is restored
+        if self._state is None or state is None or state.state == STATE_UNAVAILABLE:
+            return
+        extra = self.extra_restore_state_data
+        self.hass.data[const.DOMAIN]["last_states"].async_keep(
+            self.area_id or "master", state, extra.as_dict() if extra else {}
+        )
+
+    async def _async_last(self) -> tuple:
+        """Return the newer of the state kept here and Home Assistant's, and its extra.
+
+        Home Assistant saves its own every 15 minutes and as it stops, so a
+        power cut loses what changed since. Its own is newer only after a run
+        of an Alarmo that kept none here.
+        """
+        last = await super().async_get_last_state()
+        kept, extra = self.hass.data[const.DOMAIN]["last_states"].get(
+            self.area_id or "master"
+        )
+        if kept and (not last or kept.last_updated >= last.last_updated):
+            return kept, RestoredExtraData(extra)
+        return last, await super().async_get_last_extra_data()
+
+    async def async_get_last_state(self):
+        """Return the state to restore."""
+        return (await self._async_last())[0]
+
+    async def async_get_last_extra_data(self):
+        """Return the extra data to restore."""
+        return (await self._async_last())[1]
 
     async def _validate_code(self, code, to_state):  # noqa PLR0911
         """Validate code and user permissions for a requested state change.
